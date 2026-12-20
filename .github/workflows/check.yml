@@ -1,0 +1,139 @@
+name: Check and release AARTHA Realty
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: realty-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      REALTY_RELEASE_BASELINE: ${{ vars.REALTY_RELEASE_BASELINE }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with: { node-version: 22 }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version: latest }
+      - run: node scripts/release.cjs
+      - run: bun install --frozen-lockfile
+      - run: cd cloud && bun install --frozen-lockfile
+      - run: cd local && bun install --frozen-lockfile
+      - run: bun run test
+      - run: node --test tests/updates.test.cjs
+      - run: node --test tests/desktop-startup.test.cjs
+      - run: sh build-local.sh
+      - run: bun run build
+      - run: node cloud/check.mjs
+  package:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - { target: mac, runner: macos-15, file: '*-arm64.dmg' }
+          - { target: windows, runner: windows-2025, file: '*.exe' }
+    runs-on: ${{ matrix.runner }}
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      REALTY_RELEASE_BASELINE: ${{ vars.REALTY_RELEASE_BASELINE }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with: { node-version: 22 }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version: latest }
+      - run: node scripts/release.cjs
+      - run: bun install --frozen-lockfile
+      - run: cd local && bun install --frozen-lockfile
+      - run: bun run build:${{ matrix.target }}
+      - run: node tests/verify.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: realty-bundle-${{ matrix.target }}
+          path: dist/${{ matrix.file }}
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: error
+  release:
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    env:
+      REALTY_RELEASE_BASELINE: ${{ vars.REALTY_RELEASE_BASELINE }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { pattern: realty-bundle-*, merge-multiple: true, path: packages }
+      - name: Sign checksums and release notes
+        id: manifest
+        env:
+          UPDATE_KEY: ${{ secrets.AARTHA_REALTY_UPDATE_KEY }}
+        run: |
+          mv packages/*-arm64.dmg packages/AARTHA-Realty-macOS-arm64.dmg
+          mv packages/*.exe packages/AARTHA-Realty-Windows-x64.exe
+          version=$(node scripts/release.cjs sign)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish one complete private release
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tag="realty-main-${GITHUB_SHA}"
+          for ext in dmg exe; do
+            files=(*."$ext")
+            [[ ${#files[@]} == 1 && -s "${files[0]}" ]] || exit 1
+          done
+          sha256sum AARTHA-Realty-* > SHA256SUMS.txt
+          if ! gh release view "$tag" --json isDraft --jq '.isDraft' | grep -qx false; then
+            latest=false
+            if [[ "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]; then latest=true; fi
+            gh release create "$tag" --target "$GITHUB_SHA" --latest="$latest" \
+              --title "AARTHA Realty v${{ steps.manifest.outputs.version }}" \
+              --notes-file ../notes.md \
+              AARTHA-Realty-* SHA256SUMS.txt update.json
+          fi
+          echo "[Download this build](https://github.com/$GH_REPO/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish verified Realty installers to the public download repository
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ secrets.AARTHA_RELEASES_TOKEN }}
+          GH_REPO: jaykumargori/aartha-realty-releases
+          SOURCE_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.manifest.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${GH_TOKEN:?Configure AARTHA_RELEASES_TOKEN for the public downloads repository}"
+          tag="realty-main-$GITHUB_SHA"
+          head=$(GH_TOKEN="$SOURCE_TOKEN" gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "Skipping superseded public release."
+            exit 0
+          fi
+          if ! gh release view "$tag" --json isDraft --jq '.isDraft' | grep -qx false; then
+            gh release create "$tag" --target main --latest --title "AARTHA Realty v$VERSION" \
+              --notes-file ../notes.md \
+              AARTHA-Realty-* SHA256SUMS.txt update.json
+          fi
+          echo "[Public downloads](https://github.com/$GH_REPO/releases/latest)" >> "$GITHUB_STEP_SUMMARY"

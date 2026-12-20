@@ -1,0 +1,24 @@
+{
+  "version": "1.0.0",
+  "releases": [
+    {
+      "sha": "local",
+      "date": "2026-12-20",
+      "version": "1.0.0",
+      "notes": [
+        {
+          "kind": "New",
+          "text": "AARTHA Realty edition with projects, unit inventory, leads, customers, bookings, collections, site progress and handover workflow."
+        },
+        {
+          "kind": "New",
+          "text": "Reused AARTHA platform modules for procurement, site stock, expenses, vehicles, maintenance, employees, reports, access control, backups and signed desktop updates."
+        },
+        {
+          "kind": "Improved",
+          "text": "Common platform code lives in the shared aartha-core package so future AARTHA editions reuse the same runtime, shell, local server, desktop shell and updater."
+        }
+      ]
+    }
+  ]
+}

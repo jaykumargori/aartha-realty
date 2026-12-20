@@ -1,0 +1,30 @@
+/* Realty-specific presentation layered on top of shared AARTHA styles. */
+.project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:18px}
+.project-card{padding:18px;display:flex;flex-direction:column;gap:10px}
+.project-card h3{margin:0;font-size:16px;color:var(--navy)}
+.project-card .project-meta{color:var(--muted);font-size:12.5px;display:flex;flex-wrap:wrap;gap:6px 12px}
+.project-card .project-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:12.5px;color:var(--muted)}
+.project-card .project-stats b{display:block;font-size:14px;color:var(--ink)}
+.progress-line{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+.progress-line .track{flex:1;height:8px;border-radius:999px;background:#eef2f7;overflow:hidden}
+.progress-line .track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#5ba7e8,#2874c8)}
+.reminder-list{display:flex;flex-direction:column;gap:8px}
+.reminder-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.reminder-row .reminder-date{min-width:92px;text-align:center;font-size:12px;font-weight:700;border-radius:999px;padding:4px 8px}
+.reminder-row .reminder-date.overdue{background:var(--redbg);color:var(--red)}
+.reminder-row .reminder-date.today{background:var(--amberbg);color:var(--amber)}
+.reminder-row .reminder-date.soon{background:var(--blue2);color:var(--blue)}
+.reminder-row .reminder-date.upcoming{background:#f2f5f9;color:var(--muted)}
+.reminder-row .reminder-main{flex:1;min-width:0}
+.reminder-row .reminder-main b{display:block;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reminder-row .reminder-main small{color:var(--muted);font-size:12px}
+.stage-bars{display:flex;flex-direction:column;gap:10px}
+.stage-row{display:grid;grid-template-columns:110px 1fr 44px;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+.stage-row .track{height:8px;border-radius:999px;background:#eef2f7;overflow:hidden}
+.stage-row .track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7bc6be,#129987)}
+.stage-row b{text-align:right;color:var(--ink)}
+.report-note{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.qty-badge{display:inline-flex;align-items:center;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;background:#eef4fb;color:#2a5e97}
+.insight-grid.stack{grid-template-columns:minmax(0,1fr)}
+@media(max-width:720px){.project-grid{grid-template-columns:1fr}.reminder-row{flex-wrap:wrap}.stage-row{grid-template-columns:90px 1fr 36px}}

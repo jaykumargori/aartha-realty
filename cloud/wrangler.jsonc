@@ -1,0 +1,1 @@
+{"name":"aartha-realty","main":"dist/server/server.js","assets":{"directory":"dist/client"},"compatibility_date":"2026-06-01","compatibility_flags":["nodejs_compat"],"d1_databases":[{"binding":"DB","database_name":"aartha-realty","database_id":"REPLACE_WITH_D1_ID"}]}

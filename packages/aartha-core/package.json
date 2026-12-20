@@ -1,0 +1,17 @@
+{
+  "name": "aartha-core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared AARTHA platform: edition-neutral auth, workspace, desktop, updates and UI shell",
+  "exports": {
+    "./service": "./src/service.js",
+    "./transport": "./src/transport.js",
+    "./domain": "./src/domain.js",
+    "./ui/Shell": "./src/ui/Shell.jsx",
+    "./ui/Settings": "./src/ui/Settings.jsx",
+    "./styles/base.css": "./src/ui/styles/style.css",
+    "./styles/suite.css": "./src/ui/styles/suite.css",
+    "./styles/drawer.css": "./src/ui/styles/drawer.css"
+  }
+}

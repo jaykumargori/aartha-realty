@@ -1,0 +1,13 @@
+set -eu
+ESBUILD="${ESBUILD:-./local/node_modules/.bin/esbuild}"
+if [ ! -x "$ESBUILD" ]; then
+  ESBUILD=esbuild
+fi
+NODE_PATH="$PWD/local/node_modules" "$ESBUILD" local/main.jsx --bundle --minify --outfile=src/realty.js
+{
+  grep -v "^@import '\./" packages/aartha-core/src/ui/styles/style.css
+  cat \
+    packages/aartha-core/src/ui/styles/suite.css \
+    packages/aartha-core/src/ui/styles/drawer.css \
+    src/edition.css
+} > src/realty.css

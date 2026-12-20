@@ -1,0 +1,10 @@
+node_modules
+*.sqlite*
+.dev.vars
+.env*
+dist/
+.wrangler/
+.tanstack/
+.playwright-cli/
+cloud/src/
+cloud/packages/
