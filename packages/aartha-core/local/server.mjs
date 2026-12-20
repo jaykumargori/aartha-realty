@@ -25,7 +25,7 @@ export function startServer({ handle, edition, port = 4176, db = edition.dbFile,
   };
   if (db === ":memory:" && previewData) store.write(previewData, 0);
   const key = crypto.randomUUID();
-  if (!store.read()) console.log("Owner setup code", key);
+  if (!store.read() && !edition.directSetup) console.log("Owner setup code", key);
   const cookieName = edition.cookieName;
   const server = createServer(async (req, res) => {
     try {

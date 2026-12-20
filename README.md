@@ -8,9 +8,9 @@ All common platform behaviour lives once in `packages/aartha-core` (`aartha-core
 
 Run from this folder with Node 22.22+ and the included local browser bundle.
 
-- `npm run preview` starts a disposable Realty sample on http://127.0.0.1:4176. Sign in with `realty` / `sample-realty-1` or `owner` / `sample-owner-1` (setup code `demo`). Restarting clears the sample. Use fictional data only. The preview is in memory and does not touch any company database on disk.
-- `npm start` starts a separate localhost installation on port 4176 with `realty.sqlite` in the current directory. Use the terminal setup code once to create an owner, then onboard a company and sign in with its administrator credentials. No cloud credentials are required. Keep `realty.sqlite` private: it includes personnel and business data in plaintext.
-- `npm test` runs the full in-memory Realty workflow and access checks: platform setup/onboarding, masters, projects, units, leads, customers, bookings, payments and reversals, agreement/registration/handover, construction milestones, procurement, stock ledger, expenses, vehicles, maintenance, employees/payroll, permissions, analytics, backup/restore and company isolation.
+- `npm run preview` starts a disposable Realty sample on http://127.0.0.1:4176. Sign in with `realty` / `sample-realty-1`. Restarting clears the sample. Use fictional data only. The preview is in memory and does not touch any company database on disk.
+- `npm start` starts a separate localhost installation on port 4176 with `realty.sqlite` in the current directory. Open it, create your company workspace directly with a company name and administrator username/password, and sign in with those credentials on later visits — the same direct first-run setup and login flow as AARTHA Business Suite. No setup code or cloud credentials are required. Keep `realty.sqlite` private: it includes personnel and business data in plaintext.
+- `npm test` runs the full in-memory Realty workflow and access checks: direct workspace setup/login, masters, projects, units, leads, customers, bookings, payments and reversals, agreement/registration/handover, construction milestones, procurement, stock ledger, expenses, vehicles, maintenance, employees/payroll, permissions, analytics, backup/restore and legacy owner/company isolation.
 - `npm run test:updates` checks signed update manifests, rollback/tamper rejection, recovery integrity, cancellation and installer handoff on macOS and Windows.
 - `node --test tests/desktop-startup.test.cjs` (or `npm run test:desktop`) checks the Electron bridge, `realty.sqlite` workspace isolation and desktop asset paths.
 - `npm run test:all` runs the workflow, signed-update and desktop-startup suites together.
@@ -23,7 +23,7 @@ Local mode stores company data in `realty.sqlite` on this computer and does not 
 
 `packages/aartha-core` is intentionally edition-neutral. It contains:
 
-- `src/service.js` — authentication, PBKDF2 password hashing, sessions, owner/company admin/staff roles, per-module rights validation, company isolation, backup/restore validation and versioned writes. `createService(edition)` returns the shared `handle` function.
+- `src/service.js` — authentication, PBKDF2 password hashing, sessions, direct first-run workspace setup (`directSetup: true`), optional owner/company onboarding, company admin/staff roles, per-module rights validation, company isolation, backup/restore validation and versioned writes. `createService(edition)` returns the shared `handle` function.
 - `src/domain.js` — shared rounding, validation, numbering, date and period helpers.
 - `src/release.js` — release metadata loader.
 - `src/transport.js` — desktop-bridge or HTTP transport using the edition's bridge key and header.
@@ -33,7 +33,7 @@ Local mode stores company data in `realty.sqlite` on this computer and does not 
 - `local/desktop.cjs` — shared Electron workspace bridge and `node:sqlite` storage.
 - `src/desktop/main.cjs`, `preload.cjs`, `updates.cjs` — shared Electron shell, IPC security, update verification and recovery workflow.
 
-Every edition provides an `edition.js` object (key, names, cookie/header, backup schema/file, DB file, bridge key, bundle paths, modules, `navGroups`, `pageInfo`, `periodPages`, `init`, `normalize`, `apply`, `read`, `summary`). Realty's edition config lives in `src/edition.js`.
+Every edition provides an `edition.js` object (key, names, cookie/header, backup schema/file, DB file, bridge key, bundle paths, modules, `navGroups`, `pageInfo`, `periodPages`, `init`, `normalize`, `apply`, `read`, `summary`, and optionally `directSetup`). Realty's edition config lives in `src/edition.js` and enables `directSetup: true` so first-run setup creates the first company and its administrator directly, with normal username/password login afterwards. Editions without it (such as Mill-style platform onboarding) keep the owner setup-code flow.
 
 ### Reusing the core in AARTHA Mill and AARTHA Business Suite
 
@@ -55,12 +55,12 @@ The goal is one tested platform core rather than duplicated copies per product:
 6. Plan construction milestones by project, category, planned dates, status, progress and cost. Progress and cost update directly; completion sets progress to 100% and records the actual end date. Project progress is cost-weighted across milestones.
 7. Raise purchase orders for materials, receive in full or in parts (extra delivery cost is allocated to the receipt), update weighted-average stock cost and the stock ledger, pay suppliers in part or full, and record site issues, write-offs or stock additions with a reason.
 8. Track expenses (fixed, EMI and extra) with categories, recurring-through months, vouchers and paid/unpaid status; fleet expenses by vehicle (fuel with litres/distance/km per litre, service, toll, insurance and more); maintenance jobs (service, breakdown, repair, inspection) through completion; employees and monthly salary payments with exits/reactivation and restricted bank details.
-9. Staff access is granted per module. Write includes read. Business profile and payroll bank details are restricted to administrators. Platform owners onboard companies, and offline installations can share a manual directory record (no background sync).
+9. Staff access is granted per module. Write includes read. Business profile and payroll bank details are restricted to administrators. The first-run form creates the company and administrator directly; administrators add staff logins under Users. Editions that disable `directSetup` keep platform-owner onboarding and the manual offline workspace directory.
 10. Reports show sales and collections summary, net cash flow, project performance, project site progress, collections by mode, lead funnel, monthly bookings vs collections, expense categories, stock value and registration cost for the selected period, with CSV export and print. Dashboard shows collections, bookings value, outstanding, unit availability, site progress, follow-ups, sales funnel, project portfolio, unit availability and recent collections.
 
 ## Cloud deployment
 
-The `cloud` folder contains TanStack Start, Cloudflare Workers and Drizzle D1 configuration. `src` and `packages` at the project root are authoritative; `cloud/src` and `cloud/packages` are generated by `cloud/build.sh` and ignored by Git. Install cloud dependencies with Bun, run `sh build.sh` (from `cloud`, or `sh cloud/build.sh` from the root) to refresh those copies and build, apply `schema.sql` to a dedicated D1 database, replace the placeholder `database_id` in `wrangler.jsonc`, and set the `SETUP_KEY` Worker secret before deployment. No live account or database is supplied. Run `node cloud/check.mjs` for the bundled server check with a SQLite D1 test double. Never publish the local preview or its database.
+The `cloud` folder contains TanStack Start, Cloudflare Workers and Drizzle D1 configuration. `src` and `packages` at the project root are authoritative; `cloud/src` and `cloud/packages` are generated by `cloud/build.sh` and ignored by Git. Install cloud dependencies with Bun, run `sh build.sh` (from `cloud`, or `sh cloud/build.sh` from the root) to refresh those copies and build, apply `schema.sql` to a dedicated D1 database, and replace the placeholder `database_id` in `wrangler.jsonc`. Realty uses direct first-run setup in cloud mode too, so complete the first workspace setup immediately after deployment; `SETUP_KEY` only applies to editions that keep owner setup-code onboarding. No live account or database is supplied. Run `node cloud/check.mjs` for the bundled server check with a SQLite D1 test double. Never publish the local preview or its database.
 
 The cloud store is one versioned JSON snapshot per installation, including sessions. Concurrent changes can require a refresh. This limits scale and is unsuitable for unbacked-up production data: separate tenant tables and sessions, harden authentication, protect payroll data and validate backups before real client use. There is no automatic cloud replication or migration of an existing AARTHA Mill/Business Suite company into Realty.
 

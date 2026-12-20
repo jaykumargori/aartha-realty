@@ -58,6 +58,7 @@ export function Tiles({ items }) {
 
 export function AuthScreen({ edition, d, err, busy, folder, folderBusy, onChooseFolder, setupKey, onSubmit }) {
   const desktop = typeof window !== "undefined" && window[edition.bridgeKey];
+  const directSetup = Boolean(d.setup && d.directSetup);
   return (
     <div className="auth-screen">
       <div className="auth-brand">
@@ -65,7 +66,8 @@ export function AuthScreen({ edition, d, err, busy, folder, folderBusy, onChoose
       </div>
       <form className="auth-card" onSubmit={onSubmit}>
         <div className="eyebrow">{edition.authEyebrow}</div>
-        <h2>{d.setup ? "Set up owner" : "Welcome back"}</h2>
+        <h2>{d.setup ? (directSetup ? "Set up your workspace" : "Set up owner") : "Welcome back"}</h2>
+        {directSetup && <p>Create your company workspace and administrator login.</p>}
         {desktop && (
           <div className="auth-data-path">
             <b>Computer data folder</b>
@@ -76,11 +78,29 @@ export function AuthScreen({ edition, d, err, busy, folder, folderBusy, onChoose
           </div>
         )}
         {desktop && !folder && <p className="module-note">Select a folder on this computer to open your local {edition.editionLabel} workspace.</p>}
-        {d.setup && (
+        {d.setup && !directSetup && (
           <label>
             Owner setup code
             <input required name="key" defaultValue={setupKey} readOnly={Boolean(setupKey)} />
           </label>
+        )}
+        {directSetup && (
+          <>
+            <label>
+              Company name
+              <input name="companyName" required maxLength={160} autoComplete="organization" />
+            </label>
+            <div className="auth-row">
+              <label>
+                City (optional)
+                <input name="city" maxLength={160} autoComplete="address-level2" />
+              </label>
+              <label>
+                Phone (optional)
+                <input name="phone" maxLength={40} autoComplete="tel" />
+              </label>
+            </div>
+          </>
         )}
         <label>
           Username
@@ -88,13 +108,23 @@ export function AuthScreen({ edition, d, err, busy, folder, folderBusy, onChoose
         </label>
         <label>
           Password
-          <input type="password" name="password" required minLength={10} autoComplete="new-password" />
+          <input type="password" name="password" required minLength={10} autoComplete={d.setup ? "new-password" : "current-password"} />
         </label>
+        {directSetup && (
+          <label>
+            Confirm password
+            <input type="password" name="confirm" required minLength={10} autoComplete="new-password" />
+          </label>
+        )}
         <p>{err}</p>
         <button className="btn primary" disabled={busy || (desktop && !folder)}>
-          {busy ? "Signing in…" : "Continue"}
+          {busy ? "Signing in…" : directSetup ? "Create workspace & open" : "Continue"}
         </button>
-        {desktop && <p className="module-note">Your company data stays in the selected folder on this computer. Keep the setup code private.</p>}
+        {desktop && (
+          <p className="module-note">
+            Your company data stays in the selected folder on this computer.{!directSetup && " Keep the setup code private."}
+          </p>
+        )}
       </form>
     </div>
   );

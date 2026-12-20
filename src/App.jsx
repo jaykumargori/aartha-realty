@@ -204,7 +204,15 @@ export default function App() {
         setupKey={setupKey}
         onSubmit={(e) => {
           e.preventDefault();
-          send(d.setup ? "setup" : "login", Object.fromEntries(new FormData(e.target)));
+          const form = Object.fromEntries(new FormData(e.target));
+          if (d.setup && d.directSetup) {
+            if (form.password !== form.confirm) {
+              E("Passwords do not match.");
+              return;
+            }
+            delete form.confirm;
+          }
+          send(d.setup ? "setup" : "login", form);
         }}
       />
     );

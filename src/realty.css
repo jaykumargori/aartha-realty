@@ -578,6 +578,11 @@
   .main-area,.content,.card.panel{box-shadow:none!important;border-color:#d8dee6!important}
   .data-table{font-size:10px}
 }
+
+/* Direct workspace setup: compact optional fields on the auth card. */
+.auth-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.auth-row label{margin:15px 0}
+@media(max-width:450px){.auth-row{grid-template-columns:1fr}}
 .form-error {
   margin: 0 0 16px;
   padding: 12px 14px;

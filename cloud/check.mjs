@@ -68,29 +68,24 @@ async function send(action, x = {}, version, k) {
   return result;
 }
 
-assert((await send("read")).setup);
-const owner = await send("setup", {
-  key: "sample",
-  login: "operator",
+const fresh = await send("read");
+assert(fresh.setup);
+assert(fresh.directSetup);
+const admin = await send("setup", {
+  companyName: "Test Realty",
+  city: "Sample city",
+  phone: "0000000000",
+  login: "sample",
   password: "dummy-password",
 });
-assert.equal(owner.user.role, "Owner");
-const onboarded = await send(
-  "post",
-  {
-    mode: "Cloud",
-    name: "Test Realty",
-    city: "Sample city",
-    phone: "0000000000",
-    login: "sample",
-    password: "dummy-password",
-  },
-  owner.version,
-  "Clients",
-);
-assert.equal(onboarded.Clients.length, 1);
-const admin = await send("login", { login: "sample", password: "dummy-password" });
 assert.equal(admin.user.role, "Admin");
+assert.equal(admin.name, "Test Realty");
+assert.equal(admin.mode, "Cloud");
+assert.equal(admin.Clients, undefined);
+await send("logout");
+const signedIn = await send("login", { login: "sample", password: "dummy-password" });
+assert.equal(signedIn.user.role, "Admin");
+assert.equal(signedIn.name, "Test Realty");
 const withProject = await send(
   "post",
   {
@@ -104,7 +99,7 @@ const withProject = await send(
     state: "Gujarat",
     budget: 5000000,
   },
-  admin.version,
+  signedIn.version,
   "Projects",
 );
 assert.equal(withProject.Projects.length, 1);

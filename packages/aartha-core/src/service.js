@@ -4,6 +4,7 @@
 //
 // An edition supplies:
 //   key, cookieName, headerName, backupSchema, backupFile, dataLabel
+//   directSetup?: true creates the first company and administrator in one step
 //   modules: permission module names shown in Users
 //   init(): default company data
 //   apply(data, collection, action, payload, id, date): validated mutation
@@ -35,7 +36,7 @@ export function createService(edition) {
   const backupFile = edition.backupFile || "aartha-company.json";
   const modules = edition.modules || [];
 
-  async function handle(req, store, setup) {
+  async function handle(req, store, setup, options = {}) {
     const reply = (body, cookie) =>
       Response.json(body, {
         headers: {
@@ -76,9 +77,33 @@ export function createService(edition) {
         });
       }
       if (action === "setup") {
-        requireOk(!row && setup && setup === x.key, "Invalid setup code");
-        requireOk(!s.users.length, "Workspace already has an owner");
-        await create(null, "Owner");
+        if (edition.directSetup) {
+          requireOk(!row && !s.users.length, "Workspace already has an owner");
+          const companyName = typeof x.companyName === "string" ? x.companyName.trim() : "";
+          requireOk(companyName && companyName.length <= 160, "Enter a company name");
+          requireOk(x.city === undefined || (typeof x.city === "string" && x.city.length <= 160), "Enter a valid city");
+          requireOk(x.phone === undefined || (typeof x.phone === "string" && x.phone.length <= 40), "Enter a valid phone");
+          const mode = ["Local", "Cloud"].includes(x.mode)
+            ? x.mode
+            : ["Local", "Cloud"].includes(options.mode)
+              ? options.mode
+              : "Local";
+          const id = uid();
+          await create(id, "Admin");
+          s.clients.push({
+            id,
+            name: companyName,
+            phone: typeof x.phone === "string" ? x.phone.trim() : "",
+            city: typeof x.city === "string" ? x.city.trim() : "",
+            mode,
+            created: new Date(Date.now() + 19800000).toISOString().slice(0, 10),
+            data: edition.init(),
+          });
+        } else {
+          requireOk(!row && setup && setup === x.key, "Invalid setup code");
+          requireOk(!s.users.length, "Workspace already has an owner");
+          await create(null, "Owner");
+        }
       }
       if (action === "login" || action === "setup") {
         u = s.users.find((v) => v.login === x.login);
@@ -179,7 +204,7 @@ export function createService(edition) {
         requireOk(["post", "login", "setup", "logout"].includes(action));
         await store.write(JSON.stringify(s), row?.version || 0);
       }
-      if (!u) return reply({ setup: !row }, cookie);
+      if (!u) return reply({ setup: !row, directSetup: Boolean(edition.directSetup) }, cookie);
       const publicUser = ({ login, role, rights, id }) => ({ login, role, rights, id });
       const result = {
         user: publicUser(u),

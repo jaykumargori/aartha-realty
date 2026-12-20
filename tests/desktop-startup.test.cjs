@@ -39,30 +39,32 @@ test("desktop registration, setup and login work without a localhost server", as
   assert.equal(workspace.file, path.join(root, "realty.sqlite"));
   const session = {};
   const call = (message) => request(workspace, message, session);
-  assert.equal((await call({ action: "read" })).setup, true);
+  const fresh = await call({ action: "read" });
+  assert.equal(fresh.setup, true);
+  assert.equal(fresh.directSetup, true);
   const setup = await call({
     action: "setup",
-    x: { key: workspace.setupKey, login: "owner", password: "example-password" },
-  });
-  assert.equal(setup.error, undefined);
-  assert.equal(setup.user.role, "Owner");
-  const created = await call({
-    action: "post",
-    k: "Clients",
     x: {
-      name: "Test Realty",
-      mode: "Local",
+      companyName: "Test Realty",
+      city: "Rajkot",
+      phone: "9000000000",
       login: "realty",
       password: "example-password",
     },
-    version: setup.version,
   });
-  assert.equal(created.Clients[0].name, "Test Realty");
+  assert.equal(setup.error, undefined);
+  assert.equal(setup.user.role, "Admin");
+  assert.equal(setup.name, "Test Realty");
+  assert.equal(setup.mode, "Local");
+  assert.equal(setup.Clients, undefined);
+  await call({ action: "logout" });
+  assert.equal((await call({ action: "read" })).setup, false);
   const login = await call({
     action: "login",
     x: { login: "realty", password: "example-password" },
   });
   assert.equal(login.user.login, "realty");
+  assert.equal(login.user.role, "Admin");
   assert.equal(login.name, "Test Realty");
   assert.equal(login.Clients, undefined);
   const backup = await call({ action: "backup", version: login.version });
@@ -75,5 +77,7 @@ test("desktop registration, setup and login work without a localhost server", as
     other.close();
     await fs.rm(otherRoot, { recursive: true, force: true });
   });
-  assert.equal((await request(other, { action: "read" }, {})).setup, true);
+  const otherFresh = await request(other, { action: "read" }, {});
+  assert.equal(otherFresh.setup, true);
+  assert.equal(otherFresh.directSetup, true);
 });

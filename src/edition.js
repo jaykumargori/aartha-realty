@@ -52,6 +52,7 @@ export const edition = {
   bundleJs: "/realty.js",
   bundleCss: "/realty.css",
   cloudStorage: "Cloudflare D1 · Cloud workspace",
+  directSetup: true,
   modules: model.modules,
   pageInfo,
   navGroups,

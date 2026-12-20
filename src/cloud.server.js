@@ -22,5 +22,6 @@ export function post(req) {
       },
     },
     env.SETUP_KEY,
+    { mode: "Cloud" },
   );
 }

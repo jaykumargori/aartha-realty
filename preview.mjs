@@ -1,6 +1,5 @@
 // Local demo workspace for AARTHA Realty. Runs entirely in memory; no company
-// database on disk is created or modified. Credentials: owner / sample-owner-1
-// (setup code "demo") and realty / sample-realty-1 (company admin).
+// database on disk is created or modified. Credentials: realty / sample-realty-1.
 import { createService } from "./packages/aartha-core/src/service.js";
 import { edition } from "./src/edition.js";
 import { init, apply } from "./src/model.js";
@@ -30,19 +29,14 @@ async function send(action, x, k) {
   return body;
 }
 
-await send("setup", { key: "demo", login: "owner", password: "sample-owner-1" });
-await send(
-  "post",
-  {
-    name: "AARTHA Realty Demo",
-    city: "Rajkot",
-    phone: "9000000000",
-    mode: "Local",
-    login: "realty",
-    password: "sample-realty-1",
-  },
-  "Clients",
-);
+await send("setup", {
+  companyName: "AARTHA Realty Demo",
+  city: "Rajkot",
+  phone: "9000000000",
+  mode: "Local",
+  login: "realty",
+  password: "sample-realty-1",
+});
 const state = JSON.parse(row.body),
   s = state,
   d = state.clients[0].data;

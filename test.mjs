@@ -71,13 +71,28 @@ const defaults = {
   todayMonth = () => today().slice(0, 7),
   date = "2026-12-18";
 
-// ---- Platform: setup, onboarding, isolation and defaults ----
-await call("setup", "", { key: "setup", ...user("owner") });
-assert.equal(d.user.role, "Owner");
-await post("Clients", { name: "Test Realty", city: "Rajkot", mode: "Local", ...user("realty") });
-assert.equal(d.Clients.length, 1);
-await call("login", "", user("realty"));
+// ---- Direct workspace setup, login and defaults ----
+{
+  const noCompany = await (await postRaw("setup", "", { ...user("realty") })).json();
+  assert.match(noCompany.error, /company name/);
+  const shortPass = await (
+    await postRaw("setup", "", { companyName: "Test Realty", login: "realty", password: "short" })
+  ).json();
+  assert.match(shortPass.error, /10 or more/);
+}
+await call("setup", "", {
+  companyName: "Test Realty",
+  city: "Rajkot",
+  phone: "9000000000",
+  ...user("realty"),
+});
 assert.equal(d.user.role, "Admin");
+assert.equal(d.name, "Test Realty");
+assert.equal(d.mode, "Local");
+assert.equal(d.city, "Rajkot");
+assert.equal(d.phone, "9000000000");
+assert.equal(d.Clients, undefined);
+await call("setup", "", { companyName: "Another", ...user("other") }, true);
 assert.equal(edition.cookieName, "realty");
 assert.equal(edition.headerName, "X-Realty");
 assert.equal(d.Masters.length, 37);
@@ -538,31 +553,72 @@ const foreign = structuredClone(modified);
 foreign.company.id = crypto.randomUUID();
 assert.match((await call("restore", "", foreign, true)).error, /another company/);
 
-// ---- Multi-company isolation and owner directory ----
-await call("login", "", user("owner"));
-const record = JSON.stringify({
-  id: crypto.randomUUID(),
-  name: "Offline Realty",
-  city: "Surat",
-  phone: "9000000020",
-  created: date,
-  mode: "Local",
-  users: 3,
-});
-await post("Clients", { action: "Register offline workspace", record });
-await post("Clients", { action: "Register offline workspace", record });
-assert.equal(d.Clients.length, 2);
-assert.equal(d.Clients.filter((c) => c.id === JSON.parse(record).id).length, 1);
-assert.equal(d.Clients.find((c) => c.offline).users, 3);
-await post("Clients", { name: "Second Realty", city: "Surat", mode: "Cloud", ...user("second") });
-const second = d.Clients.find((c) => c.name === "Second Realty");
-await post("Clients", { name: "Duplicate Login", mode: "Cloud", ...user("second") }, true);
-await call("login", "", user("second"));
-assert.equal(d.name, "Second Realty");
-assert.equal(d.Clients, undefined);
-await post("Projects", { name: "Second Project", code: "SP-1" });
-assert.equal(d.Projects.length, 1);
-assert.equal(d.Projects[0].name, "Second Project");
+// ---- Shared owner-onboarding mode remains available to other editions ----
+{
+  const { handle: legacyHandle } = createService({ ...edition, directSetup: false });
+  let lrow, lcookie = "", ld = {};
+  const lstore = {
+    read: () => lrow,
+    write(body, version) {
+      lrow = { body, version: version + 1 };
+    },
+  };
+  async function lpost(action, k, x) {
+    const res = await legacyHandle(
+      new Request("http://localhost/api", {
+        method: "POST",
+        headers: { cookie: lcookie, "X-Realty": "1" },
+        body: JSON.stringify({ action, k, x, version: ld.version }),
+      }),
+      lstore,
+      "setup",
+    );
+    lcookie = res.headers.get("set-cookie")?.split(";")[0] || lcookie;
+    return res;
+  }
+  async function lcall(action, k, x, fail = false) {
+    const result = await (await lpost(action, k, x)).json();
+    if (fail) {
+      assert.ok(result.error, `Expected failure for ${k || action}`);
+      return result;
+    }
+    assert.equal(result.error, undefined, result.error);
+    ld = result;
+    return result;
+  }
+  await lcall("setup", "", { key: "wrong", ...user("owner") }, true);
+  await lcall("setup", "", { key: "setup", ...user("owner") });
+  assert.equal(ld.user.role, "Owner");
+  await lcall("post", "Clients", { name: "Test Realty", city: "Rajkot", mode: "Local", ...user("realty") });
+  assert.equal(ld.Clients.length, 1);
+  await lcall("login", "", user("realty"));
+  assert.equal(ld.user.role, "Admin");
+  await lcall("login", "", user("owner"));
+  const record = JSON.stringify({
+    id: crypto.randomUUID(),
+    name: "Offline Realty",
+    city: "Surat",
+    phone: "9000000020",
+    created: date,
+    mode: "Local",
+    users: 3,
+  });
+  await lcall("post", "Clients", { action: "Register offline workspace", record });
+  await lcall("post", "Clients", { action: "Register offline workspace", record });
+  assert.equal(ld.Clients.length, 2);
+  assert.equal(ld.Clients.filter((c) => c.id === JSON.parse(record).id).length, 1);
+  assert.equal(ld.Clients.find((c) => c.offline).users, 3);
+  await lcall("post", "Clients", { name: "Second Realty", city: "Surat", mode: "Cloud", ...user("second") });
+  const second = ld.Clients.find((c) => c.name === "Second Realty");
+  assert.ok(second);
+  await lcall("post", "Clients", { name: "Duplicate Login", mode: "Cloud", ...user("second") }, true);
+  await lcall("login", "", user("second"));
+  assert.equal(ld.name, "Second Realty");
+  assert.equal(ld.Clients, undefined);
+  await lcall("post", "Projects", { action: "New project", name: "Second Project", code: "SP-1" });
+  assert.equal(ld.Projects.length, 1);
+  assert.equal(ld.Projects[0].name, "Second Project");
+}
 
 // ---- Logout ----
 await call("logout", "", {});
