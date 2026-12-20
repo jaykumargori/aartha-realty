@@ -14,11 +14,16 @@ function newer(a, b) {
   return rank(a) > rank(b);
 }
 
+function keyDigest(key) {
+  const publicKey = key instanceof crypto.KeyObject ? key : crypto.createPublicKey(key);
+  return ["ed25519", "ed448"].includes(publicKey.asymmetricKeyType) ? null : "sha256";
+}
+
 function parseManifest(raw, key) {
   const { payload, signature } = JSON.parse(raw);
   if (
     typeof payload !== "string" ||
-    !crypto.verify(null, Buffer.from(payload), key, Buffer.from(signature, "base64"))
+    !crypto.verify(keyDigest(key), Buffer.from(payload), key, Buffer.from(signature, "base64"))
   )
     throw Error("Invalid update signature");
   const m = JSON.parse(payload);

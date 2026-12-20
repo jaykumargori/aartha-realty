@@ -96,6 +96,23 @@ test("semantic increments and rollback rejection", () => {
   assert.ok(!newer("1.4.1", "1.5.1"));
   assert.throws(() => newer("latest", "1.5.1"));
 });
+test("accepts ECDSA P-256 manifests with an explicit digest", () => {
+  const ec = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const digest = "sha256";
+  const signature = crypto.sign(digest, Buffer.from(payload), ec.privateKey).toString("base64");
+  const publicPem = ec.publicKey.export({ format: "pem", type: "spki" });
+  assert.deepEqual(
+    parseManifest(JSON.stringify({ payload, signature }), publicPem),
+    manifest,
+  );
+  assert.deepEqual(
+    parseManifest(JSON.stringify({ payload, signature }), ec.publicKey),
+    manifest,
+  );
+  assert.throws(() =>
+    parseManifest(JSON.stringify({ payload: payload + " ", signature }), publicPem),
+  );
+});
 test("reject tampered or untrusted manifests and corrupt or truncated installers", async (t) => {
   const { root } = await fixture(t);
   const updates = updatesFor();

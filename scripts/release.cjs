@@ -116,10 +116,11 @@ function sign(info) {
     type: "pkcs8",
     format: "der",
   });
-  const signature = crypto.sign(null, Buffer.from(payload), privateKey);
+  const digest = ["ed25519", "ed448"].includes(privateKey.asymmetricKeyType) ? null : "sha256";
+  const signature = crypto.sign(digest, Buffer.from(payload), privateKey);
   if (
     !crypto.verify(
-      null,
+      digest,
       Buffer.from(payload),
       fs.readFileSync("platforms/desktop/update-public.pub"),
       signature,
