@@ -248,12 +248,13 @@ test("CI stamps all clients and signs the same release with a matching EC key", 
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "aartha-realty-release-"));
   t.after(() => fs.rm(tmp, { recursive: true, force: true }));
   const ec = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const { REALTY_RELEASE_BASELINE: _ignoredBaseline, ...baseEnv } = process.env;
   const run = (command, ...args) =>
     execFileSync(command, args, {
       cwd: tmp,
       encoding: "utf8",
       env: {
-        ...process.env,
+        ...baseEnv,
         UPDATE_KEY: ec.privateKey
           .export({ type: "pkcs8", format: "der" })
           .toString("base64"),
