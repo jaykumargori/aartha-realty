@@ -19,7 +19,8 @@
     "build:windows": "sh build-local.sh && electron-builder --win nsis --x64 --publish never",
     "test:updates": "node --test tests/updates.test.cjs",
     "test:desktop": "node --test tests/desktop-startup.test.cjs",
-    "test:all": "node test.mjs && node --test tests/updates.test.cjs && node --test tests/desktop-startup.test.cjs"
+    "test:all": "node test.mjs && node --test tests/updates.test.cjs && node --test tests/desktop-startup.test.cjs && node --test tests/cloud-license.test.cjs",
+    "test:license": "node --test tests/cloud-license.test.cjs"
   },
   "devDependencies": {
     "@electron/asar": "3.4.1",
@@ -36,6 +37,7 @@
       "packages/aartha-core/src/service.js",
       "packages/aartha-core/src/domain.js",
       "packages/aartha-core/local/desktop.cjs",
+      "packages/aartha-core/local/cloud-license.cjs",
       "src/index.html",
       "src/realty.js",
       "src/realty.css",

@@ -129,7 +129,20 @@ export default function App() {
     [day, setDay] = useState(todayDate()),
     [period, setPeriod] = useState("month"),
     [from, setFrom] = useState(todayDate().slice(0, 8) + "01"),
-    [search, S] = useState("");
+    [search, S] = useState(""),
+    [lic, setLic] = useState(null);
+
+  async function refreshLicense() {
+    const bridge = typeof window !== "undefined" ? window[edition.bridgeKey] : null;
+    if (!bridge?.license) return null;
+    try {
+      const status = await bridge.license.status();
+      setLic(status);
+      return status;
+    } catch {
+      return null;
+    }
+  }
 
   async function send(action, x = {}, k = page) {
     B(true);
@@ -170,6 +183,31 @@ export default function App() {
       }
       await send("read");
     })();
+  }, []);
+
+  useEffect(() => {
+    const bridge = typeof window !== "undefined" ? window[edition.bridgeKey] : null;
+    if (!bridge?.license) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const status = await bridge.license.status();
+        if (active) setLic(status);
+      } catch {}
+    };
+    load();
+    const off = bridge.license.onChanged?.((status) => {
+      if (active && status) setLic(status);
+    });
+    const timer = setInterval(load, 60000);
+    const onFocus = () => load();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      if (typeof off === "function") off();
+    };
   }, []);
 
   async function chooseFolder() {
@@ -1532,6 +1570,7 @@ export default function App() {
         limit={todayStr}
         logout={() => send("logout")}
         searchItems={searchItems}
+        license={lic}
         actions={
           <>
             {page === "Clients" && action("Register offline company")}
@@ -1561,7 +1600,7 @@ export default function App() {
         }
       >
         {page === "Settings" ? (
-          <Settings d={d} edition={edition} transport={request} />
+          <Settings d={d} edition={edition} transport={request} license={lic} refreshLicense={refreshLicense} />
         ) : page === "Dashboard" ? (
           <Board d={d.summary || {}} day={day} range={range} go={(m) => { P(m); S(""); }} />
         ) : page === "Reports" ? (

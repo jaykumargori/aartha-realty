@@ -6,11 +6,13 @@ const { randomUUID } = require("node:crypto");
 const { pathToFileURL } = require("node:url");
 
 function startDesktop(config) {
-  const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require("electron");
+  const { app, BrowserWindow, ipcMain, shell, dialog, Menu, safeStorage } = require("electron");
   const home = pathToFileURL(config.htmlFile).href;
   let win, folder, workspace, updateLocked = false, writes = 0;
   const session = {};
   const { openWorkspace, request } = require(config.workspaceModule);
+  const { createCloudLicenseManager, createLicenseStateSealer } = require(path.join(__dirname, "../../local/cloud-license.cjs"));
+  const MUTATING_ACTIONS = new Set(["setup", "post", "restore"]);
   const externalHosts = config.externalHosts || ["github.com"];
   const external = (url) => {
     try {
@@ -39,6 +41,32 @@ function startDesktop(config) {
   else
     app.whenReady().then(async () => {
       const configFile = path.join(app.getPath("userData"), "workspace-path.json");
+      const licenseProduct = config.licenseProduct || "realty";
+      const markerDir = path.join(app.getPath("appData"), ".aartha-license-guard");
+      let sealer = null;
+      if (app.isPackaged === true) {
+        try {
+          sealer = createLicenseStateSealer({ safeStorage, markerDir, product: licenseProduct });
+        } catch {}
+      }
+      const license = createCloudLicenseManager({
+        product: licenseProduct,
+        appVersion: config.appVersion || "0.0.0",
+        stateDir: app.getPath("userData"),
+        edition: config.licenseEdition || config.appName,
+        sealer: sealer || undefined,
+        markerDir: sealer ? markerDir : undefined,
+      });
+      const publishLicense = (result) => {
+        try {
+          if (win && !win.isDestroyed()) win.webContents.send("license:changed", result?.status || result);
+        } catch {}
+      };
+      const cleanLicenseExtra = (extra) => ({
+        local_config: extra && typeof extra.local_config === "object" ? extra.local_config : {},
+      });
+      const licenseBlock = (status) =>
+        `AARTHA license is ${String(status.label || status.state).toLowerCase()}. ${status.reason || ""} Your data is still available for viewing, backup and export.`.trim();
       if (app.isPackaged) {
         const updates = require(config.updatesModule || "./updates.cjs").createUpdates({
           releaseRepo: config.updates.releaseRepo,
@@ -75,6 +103,18 @@ function startDesktop(config) {
             throw Error("Updates are available in packaged desktop builds only.");
           });
       }
+      guarded("license:info", () => license.getInfo());
+      guarded("license:status", () => license.getStatus());
+      guarded("license:enroll", async (code, extra) => {
+        const result = await license.enroll(code, cleanLicenseExtra(extra));
+        publishLicense(result);
+        return result;
+      });
+      guarded("license:sync", async (event, extra) => {
+        const result = await license.sync(event || "manual", cleanLicenseExtra(extra));
+        publishLicense(result);
+        return result;
+      });
       async function openFolder(pick) {
         if (updateLocked) throw Error("Update in progress.");
         let dir;
@@ -111,6 +151,10 @@ function startDesktop(config) {
       });
       guarded("workspace:request", async (message) => {
         if (!folder || !workspace) return { setup: true };
+        if (MUTATING_ACTIONS.has(message?.action)) {
+          const status = license.getStatus();
+          if (status.locked) return { error: licenseBlock(status) };
+        }
         return request(workspace, message, session);
       });
       guarded("record", async (id, name, data) => {
@@ -149,6 +193,20 @@ function startDesktop(config) {
       win.on("closed", () => app.quit());
       await openFolder(false);
       await win.loadURL(home);
+      license
+        .syncOnStartup()
+        .then((result) => publishLicense(result))
+        .catch(() => {});
+      const licenseTimer = setInterval(() => {
+        license
+          .syncIfDue()
+          .then((result) => {
+            if (!result?.skipped) publishLicense(result);
+          })
+          .catch(() => {});
+      }, 5 * 60 * 1000);
+      licenseTimer.unref?.();
+      app.on("before-quit", () => clearInterval(licenseTimer));
     })
       .catch((error) => {
         dialog.showErrorBox(`${config.appName} could not open`, error.message);

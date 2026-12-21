@@ -130,7 +130,7 @@ export function AuthScreen({ edition, d, err, busy, folder, folderBusy, onChoose
   );
 }
 
-export function Workspace({ edition, d, pages, page, go, day, setDay, period, setPeriod, from, setFrom, logout, children, actions, limit, searchItems, periodPages = edition.periodPages }) {
+export function Workspace({ edition, d, pages, page, go, day, setDay, period, setPeriod, from, setFrom, logout, children, actions, limit, searchItems, license, periodPages = edition.periodPages }) {
   const [menu, toggle] = useState(false),
     [query, Q] = useState(""),
     search = useRef();
@@ -260,6 +260,13 @@ export function Workspace({ edition, d, pages, page, go, day, setDay, period, se
             </div>
             <div className="tools">{actions}</div>
           </div>
+          {license?.locked && (
+            <div className="license-lock-banner" role="alert">
+              <b>{license.label || "License locked"}</b>
+              <span>{license.reason}</span>
+              <span>Changes are locked. Viewing, backup and export remain available. Open Settings → License &amp; activation to sync or activate.</span>
+            </div>
+          )}
           {children}
         </div>
         <footer className="app-footer">

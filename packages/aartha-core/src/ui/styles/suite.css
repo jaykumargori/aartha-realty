@@ -532,3 +532,9 @@
 .auth-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .auth-row label{margin:15px 0}
 @media(max-width:450px){.auth-row{grid-template-columns:1fr}}
+
+/* Central license lock banner shown above page content. */
+.license-lock-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#fff4f2;border:1px solid #f3d9d4;color:#8f4034;padding:11px 14px;border-radius:10px;font-size:10.5px;line-height:1.5;margin-bottom:15px}
+.license-lock-banner b{font-size:11px;color:#8a2f21}
+.license-lock-banner span{min-width:0;overflow-wrap:anywhere}
+.license-lock-banner span:last-child{color:#9c6a60}

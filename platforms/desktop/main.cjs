@@ -7,6 +7,9 @@ const { startDesktop } = require("../../packages/aartha-core/src/desktop/main.cj
 startDesktop({
   appName: "AARTHA Realty",
   windowTitle: "AARTHA Realty",
+  appVersion: require("../../src/release.generated.json").version,
+  licenseProduct: "realty",
+  licenseEdition: "Realty Edition",
   htmlFile: path.join(__dirname, "../../src/index.html"),
   preloadFile: path.join(__dirname, "preload.cjs"),
   workspaceModule: path.join(__dirname, "../../local/desktop.cjs"),

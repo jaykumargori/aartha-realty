@@ -2,13 +2,15 @@ import React, { useEffect, useState } from "react";
 
 const categories = [
   ["workspace", "▦", "Local workspace", "Storage, company isolation and installation status"],
+  ["license", "◆", "License & activation", "Central license status, activation code and metadata sync"],
   ["backup", "⤓", "Backup & recovery", "Export and restore a validated company backup"],
   ["updates", "↥", "Software updates", "Version information, releases and update history"],
 ];
 
-export default function Settings({ d, edition, transport }) {
+export default function Settings({ d, edition, transport, license, refreshLicense }) {
   const { release } = edition;
   const desktop = typeof window !== "undefined" ? window[edition.bridgeKey] : null;
+  const canManageLicense = ["Admin", "Owner"].includes(d.user.role);
   const [section, setSection] = useState("workspace"),
     [query, setQuery] = useState(""),
     [notice, setNotice] = useState(""),
@@ -17,7 +19,30 @@ export default function Settings({ d, edition, transport }) {
     [checked, setChecked] = useState(""),
     [file, setFile] = useState(null),
     [history, setHistory] = useState([]),
-    [offer, setOffer] = useState(null);
+    [offer, setOffer] = useState(null),
+    [licStatus, setLicStatus] = useState(license || null),
+    [activationCode, setActivationCode] = useState("");
+  useEffect(() => {
+    if (license) setLicStatus(license);
+  }, [license]);
+  useEffect(() => {
+    const bridge = desktop?.license;
+    if (!bridge) return;
+    let active = true;
+    bridge
+      .status()
+      .then((status) => {
+        if (active && status) setLicStatus(status);
+      })
+      .catch(() => {});
+    const off = bridge.onChanged?.((status) => {
+      if (active && status) setLicStatus(status);
+    });
+    return () => {
+      active = false;
+      if (typeof off === "function") off();
+    };
+  }, []);
   useEffect(() => {
     try {
       const key = `aartha-${edition.key}-updates-${d.user.id}`;
@@ -117,6 +142,50 @@ export default function Settings({ d, edition, transport }) {
       setBusy(false);
     }
   }
+  function localLicenseConfig() {
+    return {
+      app_edition: edition.editionLabel,
+      storage_mode: d.mode || "",
+      local_license_state: licStatus?.state || "",
+    };
+  }
+  async function activateLicense() {
+    if (!desktop?.license) return fail("Central license activation is available in packaged desktop builds.");
+    if (!activationCode.trim()) return fail("Enter the activation code issued by your AARTHA administrator.");
+    setBusy(true);
+    try {
+      const result = await desktop.license.enroll(activationCode.trim(), { local_config: localLicenseConfig() });
+      if (result?.status) setLicStatus(result.status);
+      if (!result?.ok) throw Error(result?.error || "License activation failed.");
+      refreshLicense?.();
+      setActivationCode("");
+      notify("Central license activated and verified on this installation.");
+    } catch (exception) {
+      fail(exception.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function syncLicense() {
+    if (!desktop?.license) return fail("License sync is available in packaged desktop builds.");
+    setBusy(true);
+    try {
+      const result = await desktop.license.sync("manual", { local_config: localLicenseConfig() });
+      if (result?.status) setLicStatus(result.status);
+      if (!result?.ok && !result?.skipped) throw Error(result?.error || "License sync failed.");
+      refreshLicense?.();
+      notify(result?.skipped ? "This installation is not activated yet." : "License status synced with AARTHA Cloud.");
+    } catch (exception) {
+      fail(exception.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function copyLicenseInstallationId() {
+    const id = licStatus?.installation_id || "";
+    if (!id) return fail("Installation ID is not available yet.");
+    navigator.clipboard?.writeText(id).then(() => notify("Installation ID copied.")).catch(() => fail(id));
+  }
   return (
     <>
       <div className="settings-index">
@@ -178,6 +247,96 @@ export default function Settings({ d, edition, transport }) {
               </button>
             </div>
             <p className="module-note">The Local label describes this installation, not a client-only cache. Do not publish the local preview or share its database file.</p>
+          </div>
+        </section>
+      )}
+      {section === "license" && (
+        <section className="card settings-company-panel">
+          <div className="settings-license-copy">
+            <div className="eyebrow">CENTRAL LICENSE</div>
+            <h2>License & activation</h2>
+            <p>
+              This installation is controlled by a signed AARTHA Cloud license. Demo licenses expire automatically and lock changes when
+              they end. Viewing, backup and export remain available.
+            </p>
+            {desktop?.license ? (
+              <>
+                <div className="settings-license-status">
+                  <span className={`pill ${licStatus?.locked ? "unpaid" : licStatus?.enrolled ? "paid" : "pending"}`}>
+                    {licStatus?.enrolled ? licStatus.label : licStatus?.label || "Not activated"}
+                  </span>
+                  {licStatus?.reason && <span className="module-note">{licStatus.reason}</span>}
+                </div>
+                <div className="license-facts">
+                  <span>
+                    <b>Plan</b>
+                    {licStatus?.plan_type === "internal_testing"
+                      ? "Internal testing"
+                      : licStatus?.plan_type === "demo"
+                        ? `Demo · ${licStatus.demo_days || "—"} days`
+                        : licStatus?.plan_type === "enterprise"
+                          ? "Enterprise"
+                          : "—"}
+                  </span>
+                  <span>
+                    <b>Expires</b>
+                    {licStatus?.expires_at ? new Date(licStatus.expires_at).toLocaleDateString("en-GB") : licStatus?.enrolled ? "No fixed expiry" : "—"}
+                  </span>
+                  <span>
+                    <b>Days remaining</b>
+                    {licStatus?.days_remaining ?? "—"}
+                  </span>
+                  <span>
+                    <b>Last sync</b>
+                    {licStatus?.last_sync_at ? new Date(licStatus.last_sync_at).toLocaleString("en-GB") : "Never"}
+                  </span>
+                  <span>
+                    <b>Installation ID</b>
+                    {licStatus?.installation_id || "—"}{" "}
+                    {licStatus?.installation_id && (
+                      <button className="btn sm" type="button" onClick={copyLicenseInstallationId}>
+                        Copy
+                      </button>
+                    )}
+                  </span>
+                  <span>
+                    <b>Client</b>
+                    {licStatus?.client_name || "—"}
+                  </span>
+                </div>
+                {canManageLicense && (
+                  <div className="field full">
+                    <label>
+                      Activation code
+                      <input
+                        type="text"
+                        autoComplete="off"
+                        placeholder="AAR-XXXX-XXXX-XXXX"
+                        value={activationCode}
+                        onChange={(event) => setActivationCode(event.target.value)}
+                      />
+                    </label>
+                  </div>
+                )}
+                <div className="settings-license-actions">
+                  {canManageLicense && (
+                    <button className="btn primary" disabled={busy} onClick={activateLicense}>
+                      {busy ? "Working…" : licStatus?.enrolled ? "Replace activation" : "Activate license"}
+                    </button>
+                  )}
+                  <button className="btn" disabled={busy} onClick={syncLicense}>
+                    Sync now
+                  </button>
+                </div>
+                {licStatus?.last_error && <p className="update-status">{licStatus.last_error}</p>}
+                <p className="module-note">
+                  License checks send only app version, platform, edition and license metadata. Company records, names, invoices and
+                  customer data are never uploaded or shared with the centralized license service.
+                </p>
+              </>
+            ) : (
+              <p className="module-note">Central license activation is available in packaged desktop builds. Browser preview sessions stay on local data.</p>
+            )}
           </div>
         </section>
       )}
