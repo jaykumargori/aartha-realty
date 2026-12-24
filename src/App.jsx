@@ -293,6 +293,8 @@ export default function App() {
         folderBusy={folderBusy}
         onChooseFolder={chooseFolder}
         setupKey={setupKey}
+        license={lic}
+        onLicense={setLic}
         onSubmit={(e) => {
           e.preventDefault();
           const form = Object.fromEntries(new FormData(e.target));

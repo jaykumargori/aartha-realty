@@ -51,3 +51,15 @@
 @media(max-width:450px){.bar-chart{gap:7px;padding-left:0;padding-right:0}.mix-row{grid-template-columns:minmax(0,1fr) minmax(50px,.8fr) auto;font-size:10px}.hint-bubble{max-width:210px}.target-chart>div{grid-template-columns:75px minmax(0,1fr) auto;gap:8px}}
 .donut-legend button:hover .hint-bubble,.donut-legend button:focus .hint-bubble,.donut-legend button:focus-within .hint-bubble{display:block;visibility:visible;opacity:1}
 @media print{.app-shell,.modal-head,.modal-foot,.invoice button{display:none!important}#modalBackdrop,#modalBackdrop .modal,.modal-body{display:block!important;position:static!important;width:100%!important;height:auto!important;overflow:visible!important;animation:none!important;box-shadow:none!important}#modalBackdrop::backdrop{background:white}}
+
+/* License reactivation on the sign-in screen. */
+.auth-license{display:block;width:min(100%,440px);margin:0 0 16px;padding:14px;background:#fff4f2;border:1px solid #f3d9d4;border-radius:10px;font-size:12px;line-height:1.5;color:#8f4034}
+.auth-license b{font-size:13px;color:#8a2f21}
+.auth-license p{margin:4px 0 10px}
+.auth-license input{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:9px 10px;border:1px solid #e3cbc6;border-radius:8px;background:#fff;color:var(--ink);font:12px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.auth-license label{display:block;margin:0;font-weight:700;color:#617187}
+.auth-license-id{margin-top:10px!important;overflow-wrap:anywhere}
+.auth-license-error{color:#b3261e;font-weight:650}
+.auth-license-error:empty{display:none}
+.auth-license .actions{display:flex;flex-wrap:wrap;gap:8px}
+.auth-license-done{width:min(100%,440px);margin:0 0 16px;padding:12px 14px;border-radius:10px;background:var(--tealbg);color:var(--teal);font-size:12px}

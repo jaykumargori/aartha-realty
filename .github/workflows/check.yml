@@ -32,6 +32,7 @@ jobs:
       - run: node --test tests/desktop-startup.test.cjs
       - run: node --test tests/cloud-license.test.cjs
       - run: sh build-local.sh
+      - run: node --test tests/license-login.test.cjs
       - run: bun run build
       - run: node cloud/check.mjs
   package:
