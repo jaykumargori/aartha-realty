@@ -117,6 +117,57 @@ const labels = {
 
 const searchMoneyKeys = new Set(["value", "paid", "amount", "total", "rate", "cost", "registrationCost", "budget", "basePrice", "pricePerSqft", "nextDueAmount", "charges"]);
 
+function LookupSelect({ label, value, choices, onChange, optional = false }) {
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const selected = choices.find(([id]) => String(id) === String(value ?? ""));
+  const matches = choices.filter(([id, name]) => !q || String(name).toLowerCase().includes(q));
+  const shown = q ? matches : choices;
+  const list = selected && !shown.some(([id]) => String(id) === String(selected[0])) ? [selected, ...shown] : shown;
+  function commit(id) {
+    onChange(id);
+    setQuery("");
+  }
+  return (
+    <label>
+      {label}
+      <input
+        type="search"
+        className="lookup"
+        aria-label={`Search ${label.toLowerCase()}`}
+        placeholder={`Search ${label.toLowerCase()}…`}
+        autoComplete="off"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            setQuery("");
+            return;
+          }
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          if (!matches.length) return;
+          commit(matches[0][0]);
+          const next = e.currentTarget.closest("label")?.nextElementSibling?.querySelector?.("input,select,textarea");
+          next?.focus();
+        }}
+      />
+      <span className="module-note" role="status">
+        {q ? (matches.length ? `${matches.length} match${matches.length === 1 ? "" : "es"} for “${query.trim()}”` : `No matches for “${query.trim()}”`) : ""}
+      </span>
+      <select required={!optional} value={value ?? ""} onChange={(e) => commit(e.target.value)}>
+        <option value="">{optional ? "None" : "Select…"}</option>
+        {list.map(([id, name]) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export default function App() {
   const [d, D] = useState(null),
     [page, P] = useState(""),
@@ -130,6 +181,8 @@ export default function App() {
     [period, setPeriod] = useState("month"),
     [from, setFrom] = useState(todayDate().slice(0, 8) + "01"),
     [search, S] = useState(""),
+    [dateFrom, setDateFrom] = useState(""),
+    [dateTo, setDateTo] = useState(""),
     [lic, setLic] = useState(null);
 
   async function refreshLicense() {
@@ -334,17 +387,29 @@ export default function App() {
   }
   const num = (k, l, optional = false, initial) => field(k, l, "number", optional, initial);
   function select(k, l, choices, optional = false, onChange) {
+    const choose = (v) => {
+      if (onChange) onChange(v);
+      else set(k, v);
+    };
+    const searchable = ["supplier", "material", "customer", "unit", "booking", "project"].includes(k) && choices.length > 1;
+    if (searchable)
+      return (
+        <LookupSelect
+          key={k}
+          label={l}
+          value={f[k] ?? ""}
+          choices={choices.map((v) => (Array.isArray(v) ? v : [v, v]))}
+          optional={optional}
+          onChange={choose}
+        />
+      );
     return (
       <label key={k}>
         {l}
         <select
           required={!optional}
           value={f[k] ?? ""}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (onChange) onChange(v);
-            else set(k, v);
-          }}
+          onChange={(e) => choose(e.target.value)}
         >
           <option value="">{optional ? "None" : "Select…"}</option>
           {choices.map((v) => {
@@ -1231,9 +1296,18 @@ export default function App() {
     return null;
   }
 
-  const isPeriodScoped = ["Expenses", "Vehicles"].includes(page),
+  const dateFilterPages = ["Bookings", "Payments", "Purchase", "Construction", "Expenses", "Vehicles", "Maintenance"],
+    dateFilterEnabled = dateFilterPages.includes(page),
+    rowDate = (r) => String((page === "Maintenance" ? r.dueDate || r.completed : page === "Construction" ? r.plannedStart : r.date) || "").slice(0, 10),
+    isPeriodScoped = ["Expenses", "Vehicles"].includes(page),
     data = d[page] || [],
-    scoped = isPeriodScoped ? data.filter((r) => !r.date || (r.date >= range.from && r.date <= range.to)) : data,
+    periodScoped = isPeriodScoped ? data.filter((r) => !r.date || (r.date >= range.from && r.date <= range.to)) : data,
+    scoped = dateFilterEnabled && (dateFrom || dateTo)
+      ? periodScoped.filter((r) => {
+          const dt = rowDate(r);
+          return (!dateFrom || dt >= dateFrom) && (!dateTo || dt <= dateTo);
+        })
+      : periodScoped,
     searchText = (r) => {
       let extra = "";
       if (page === "Units") extra = projectLabel(r.project);
@@ -1689,6 +1763,11 @@ export default function App() {
                 rows={rows}
                 search={search}
                 S={S}
+                dateFilterEnabled={dateFilterEnabled}
+                dateFrom={dateFrom}
+                setDateFrom={setDateFrom}
+                dateTo={dateTo}
+                setDateTo={setDateTo}
                 columns={columns}
                 summary={(items) => summaryFor(page, items)}
                 details={(r) => open("View", { record: r })}

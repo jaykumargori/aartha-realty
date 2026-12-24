@@ -211,8 +211,9 @@ export default function Settings({ d, edition, transport, license, refreshLicens
       <div className="settings-toolbar">
         <label className="pref-search">
           ⌕
-          <input type="search" aria-label="Search settings" placeholder="Search settings" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input type="search" aria-label="Search settings" placeholder="Search settings" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setQuery(""); return; } if (event.key === "Enter") { event.preventDefault(); document.querySelector(".settings-index .pref-card")?.click(); } }} />
         </label>
+        {query && <p className="module-note" role="status">{(() => { const n = categories.filter(([, , title, description]) => `${title} ${description}`.toLowerCase().includes(query.toLowerCase())).length; return n ? `${n} matching setting${n === 1 ? "" : "s"} for “${query.trim()}” · press Enter to open the first` : `No settings match “${query.trim()}”`; })()}</p>}
       </div>
       {section === "workspace" && (
         <section className="card settings-company-panel">

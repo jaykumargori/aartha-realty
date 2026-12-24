@@ -217,10 +217,11 @@ export function Workspace({ edition, d, pages, page, go, day, setDay, period, se
             {periodEnabled && <PeriodControl period={period} setPeriod={setPeriod} day={day} setDay={setDay} from={from} setFrom={setFrom} limit={limit} />}
             <div className="global-search-wrap">
               <span className="global-search-icon">⌕</span>
-              <input ref={search} className="global-search-input" aria-label={`Search all ${edition.searchNoun || "edition"} records`} placeholder="Search anything…" value={query} onChange={(e) => Q(e.target.value)} />
+              <input ref={search} className="global-search-input" aria-label={`Search all ${edition.searchNoun || "edition"} records`} placeholder="Search anything…" value={query} onChange={(e) => Q(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); Q(""); return; } if (e.key === "Enter") { e.preventDefault(); if (matches.length) { const [m, x] = matches[0]; navigate(m, typeof x === "string" ? "" : x.filter); } } }} />
               <kbd className="global-search-shortcut">⌘ K</kbd>
               {query && (
-                <div className="results">
+                <div className="results" role="status">
+                  <small className="module-note">Results for “{query.trim()}”</small>
                   {matches.length ? (
                     matches.map(([m, x], i) => {
                       const name = typeof x === "string" ? x : x.name;
@@ -232,7 +233,7 @@ export function Workspace({ edition, d, pages, page, go, day, setDay, period, se
                       );
                     })
                   ) : (
-                    "No matches"
+                    <p className="empty">No matches for “{query.trim()}”</p>
                   )}
                 </div>
               )}
@@ -292,7 +293,7 @@ export function formatCell(value, format) {
   return value;
 }
 
-export function Register({ page, data, rows, search, S, tools, details, columns, summary, includeView = true }) {
+export function Register({ page, data, rows, search, S, tools, details, columns, summary, includeView = true, dateFilterEnabled, dateFrom, setDateFrom, dateTo, setDateTo }) {
   const [sort, order] = useState(["", 1]),
     [key, dir] = sort;
   const cols = columns[page] || [];
@@ -335,6 +336,21 @@ export function Register({ page, data, rows, search, S, tools, details, columns,
             </p>
           </div>
           <div className="register-tools">
+            {dateFilterEnabled && (
+              <>
+                <label className="date-filter">
+                  From <input type="date" aria-label="Register date from" value={dateFrom || ""} onChange={(e) => setDateFrom(e.target.value)} />
+                </label>
+                <label className="date-filter">
+                  To <input type="date" aria-label="Register date to" value={dateTo || ""} onChange={(e) => setDateTo(e.target.value)} />
+                </label>
+                {(dateFrom || dateTo) && (
+                  <button className="btn sm" type="button" onClick={() => { setDateFrom(""); setDateTo(""); }}>
+                    Clear dates
+                  </button>
+                )}
+              </>
+            )}
             <button className="btn sm" type="button" onClick={exportCsv}>
               Export CSV
             </button>
@@ -392,7 +408,7 @@ export function Drawer({ f, close, company, children, submit, err, busy, save, d
     return () => el.close();
   }, []);
   return (
-    <dialog id="modalBackdrop" ref={ref} aria-labelledby="drawerTitle" onCancel={close} onClick={(e) => { if (e.target === ref.current) close(); }}>
+    <dialog id="modalBackdrop" ref={ref} aria-labelledby="drawerTitle" onCancel={close}>
       <form className="modal" onSubmit={submit}>
         <header className="modal-head">
           <span className="drawer-icon">▤</span>
