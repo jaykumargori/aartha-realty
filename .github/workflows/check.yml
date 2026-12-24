@@ -33,6 +33,8 @@ jobs:
       - run: node --test tests/cloud-license.test.cjs
       - run: sh build-local.sh
       - run: node --test tests/license-login.test.cjs
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
       - run: bun run build
       - run: node cloud/check.mjs
   package:
