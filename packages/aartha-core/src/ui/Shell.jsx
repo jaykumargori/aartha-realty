@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { logo } from "./brand.js";
+import { LicenseReactivate } from "./LicenseReactivate.jsx";
 import { reportPeriods, money, round } from "../domain.js";
 
 export function PeriodControl({ period, setPeriod, day, setDay, from, setFrom, limit }) {
@@ -56,7 +57,7 @@ export function Tiles({ items }) {
   );
 }
 
-export function AuthScreen({ edition, d, err, busy, folder, folderBusy, onChooseFolder, setupKey, onSubmit }) {
+export function AuthScreen({ edition, d, err, busy, folder, folderBusy, onChooseFolder, setupKey, onSubmit, license, onLicense }) {
   const desktop = typeof window !== "undefined" && window[edition.bridgeKey];
   const directSetup = Boolean(d.setup && d.directSetup);
   return (
@@ -64,6 +65,7 @@ export function AuthScreen({ edition, d, err, busy, folder, folderBusy, onChoose
       <div className="auth-brand">
         <img src={logo} alt="AARTHA" />
       </div>
+      <LicenseReactivate bridge={desktop?.license} status={license} onStatus={onLicense} appEdition={edition.editionLabel} />
       <form className="auth-card" onSubmit={onSubmit}>
         <div className="eyebrow">{edition.authEyebrow}</div>
         <h2>{d.setup ? (directSetup ? "Set up your workspace" : "Set up owner") : "Welcome back"}</h2>
