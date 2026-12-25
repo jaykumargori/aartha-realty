@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { logo } from "./brand.js";
+import { logo, mark } from "./brand.js";
 import { LicenseReactivate } from "./LicenseReactivate.jsx";
 import { reportPeriods, money, round } from "../domain.js";
 
@@ -165,7 +165,7 @@ export function Workspace({ edition, d, pages, page, go, day, setDay, period, se
       {menu && <button aria-label="Dismiss navigation" className="veil" onClick={() => toggle(false)} />}
       <aside className={"sidebar " + (menu ? "open" : "")}>
         <div className="brand">
-          <img src={logo} alt="" />
+          <img src={mark} alt="" />
           <div>
             <b>AARTHA</b>
             <small>{edition.sideTitle}</small>
@@ -363,7 +363,7 @@ export function Register({ page, data, rows, search, S, tools, details, columns,
           </div>
         </div>
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table register-table">
             <thead>
               <tr>
                 {cols.map((col) => (
@@ -380,7 +380,7 @@ export function Register({ page, data, rows, search, S, tools, details, columns,
               {list.map((r) => (
                 <tr key={r.id}>
                   {cols.map((col) => (
-                    <td key={col.key}>{col.render ? col.render(rawVal(r, col), r) : formatCell(rawVal(r, col), col.format)}</td>
+                    <td key={col.key} data-label={col.label}>{col.render ? col.render(rawVal(r, col), r) : formatCell(rawVal(r, col), col.format)}</td>
                   ))}
                   <td className="ops">
                     {includeView && (

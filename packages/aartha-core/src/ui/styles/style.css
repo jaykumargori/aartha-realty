@@ -63,3 +63,48 @@
 .auth-license-error:empty{display:none}
 .auth-license .actions{display:flex;flex-wrap:wrap;gap:8px}
 .auth-license-done{width:min(100%,440px);margin:0 0 16px;padding:12px 14px;border-radius:10px;background:var(--tealbg);color:var(--teal);font-size:12px}
+
+/* Register date filters match the other small controls. */
+.date-filter{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:10.5px}
+.date-filter input{height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 8px;font-size:10.5px;color:#31465f}
+
+/* Phones. Keep this block after the other shared styles. */
+@media screen and (max-width:760px){
+  .topbar{gap:8px}
+  .topbar-right{display:contents}
+  .topbar .breadcrumb{flex:1;min-width:0}
+  .topbar .logout-top{order:2}
+  .topbar .financial-period-control{order:3;flex:1 0 100%;justify-content:space-between;min-height:44px}
+  .topbar .financial-period-control select{max-width:none;flex:1}
+  .topbar .financial-period-control .period-dates{flex-wrap:nowrap}
+  .topbar .financial-period-control .period-dates input{width:138px;height:40px}
+  .topbar .financial-period-control:has(.period-dates input+span+input){flex-wrap:wrap}
+  .topbar .financial-period-control .period-dates:has(input+span+input){flex:1 0 100%}
+  .topbar .period-dates:has(input+span+input) input{flex:1;width:0;min-width:0}
+  .topbar .global-search-shortcut{display:none}
+  .topbar .global-search-icon{top:11px}
+  /* iPhones zoom into fields with smaller text. */
+  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important;min-height:40px}
+  .btn,.btn.sm{min-height:40px;padding:8px 13px;font-size:12px}
+  .mobile-menu,.icon-button,.modal-close{width:40px;height:40px;flex:none}
+  .donut-layout button{min-height:40px}
+  .register-tools{width:100%;justify-content:flex-start}
+  .panel-head:has(.register-tools){flex-direction:column;align-items:stretch}
+  .date-filter{flex:1 1 130px;min-width:0;flex-direction:column;align-items:stretch;gap:4px;font-size:12px}
+  .date-filter input{width:100%;min-width:0}
+  .register-tools .lookup{flex:1 0 100%}
+  .details>span{overflow-wrap:break-word}
+  .details>span>b{overflow-wrap:anywhere}
+  /* Each record becomes a card, so no column is hidden off to the side. */
+  .register-table,.register-table tbody{display:block;white-space:normal}
+  .register-table thead{display:block;overflow-x:auto}
+  .register-table thead tr{display:flex}
+  .register-table th{display:flex;align-items:center;white-space:nowrap}
+  .register-table th:last-child{display:none}
+  .register-table .sort{min-height:40px;min-width:40px}
+  .register-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:14px 2px;border-bottom:1px solid var(--line)}
+  .register-table tbody td{display:block;border:0;padding:0;font-size:13px;overflow-wrap:anywhere}
+  .register-table tbody td::before{content:attr(data-label);display:block;margin-bottom:2px;color:var(--muted);font-size:11px;font-weight:600}
+  .register-table tbody td.ops{grid-column:1/-1;display:flex;flex-wrap:wrap}
+  .register-table tbody td.ops::before{display:none}
+}
