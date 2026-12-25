@@ -70,7 +70,12 @@ test("every page fits phones and narrow windows", { timeout: 90000 }, async (t) 
     const closed = new Promise((resolve) => chrome.once("exit", resolve));
     chrome.kill();
     await Promise.race([closed, sleep(3000)]);
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    // Chrome helpers can still write here briefly; a leftover temp folder is not a failure.
+    try {
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch (error) {
+      t.diagnostic("Temp profile left behind: " + error.code);
+    }
   });
   const url = "http://127.0.0.1:" + PORT + "/";
   const endpoint = await new Promise((resolve, reject) => {

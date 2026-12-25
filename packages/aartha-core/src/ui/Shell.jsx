@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { logo, mark } from "./brand.js";
+import "../theme/aartha-ui.js";
 import { LicenseReactivate } from "./LicenseReactivate.jsx";
 import { reportPeriods, money, round } from "../domain.js";
 
@@ -38,22 +39,19 @@ export function PeriodControl({ period, setPeriod, day, setDay, from, setFrom, l
   );
 }
 
-export function Tiles({ items }) {
+const UI = globalThis.AARTHA_UI;
+const Icon = ({ name }) => <span dangerouslySetInnerHTML={{ __html: UI.icon(name) }} />;
+
+// The dashboard block every AARTHA edition opens with. The shared code escapes all text.
+export function Overview({ data, go }) {
   return (
-    <div className={"stat-grid" + (items.length === 5 ? " five" : "")}>
-      {items.map(([label, value, foot, pct, negative], i) => (
-        <div key={label} className="card stat-card" style={{ "--tone": ["#2476cb", "#129987", "#e98930", "#695dcc"][i % 4] }}>
-          <div className="stat-top">
-            <span className="stat-label">{label}</span>
-            <span className="mini" style={{ "--p": Math.max(0, Math.min(100, pct || 0)) + "%" }}>
-              <i>{Math.round(pct || 0)}%</i>
-            </span>
-          </div>
-          <div className={"stat-value" + (negative ? " negative" : "")}>{value}</div>
-          <div className="stat-foot">{foot}</div>
-        </div>
-      ))}
-    </div>
+    <div
+      onClick={(event) => {
+        const link = event.target.closest("[data-ax-go]");
+        if (link) go(link.dataset.axGo);
+      }}
+      dangerouslySetInnerHTML={{ __html: UI.dashboard(data) }}
+    />
   );
 }
 
@@ -186,7 +184,7 @@ export function Workspace({ edition, d, pages, page, go, day, setDay, period, se
                 <div className="nav-label">{label.toUpperCase()}</div>
                 {links.map((m) => (
                   <button className={"nav-item " + (m === page ? "active" : "")} key={m} onClick={() => navigate(m)}>
-                    <span>{edition.pageInfo[m]?.[0] || "•"}</span>
+                    <Icon name={m} />
                     {m}
                   </button>
                 ))}
@@ -210,6 +208,7 @@ export function Workspace({ edition, d, pages, page, go, day, setDay, period, se
           <button className="mobile-menu" aria-label="Open navigation" onClick={() => toggle(true)}>
             ☰
           </button>
+          <div dangerouslySetInnerHTML={{ __html: UI.collapseButton() }} />
           <div className="breadcrumb">
             <span>Workspace</span>
             <b>/</b>

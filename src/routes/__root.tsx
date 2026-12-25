@@ -5,9 +5,9 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import "../style.css";
-import "../suite.css";
-import "../drawer.css";
 import "../edition.css";
+import "../../packages/aartha-core/src/theme/aartha-fonts.css";
+import "../../packages/aartha-core/src/theme/aartha-theme.css";
 
 export const Route = createRootRoute({
   head: () => ({
