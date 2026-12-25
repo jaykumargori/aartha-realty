@@ -1678,7 +1678,7 @@ export default function App() {
         {page === "Settings" ? (
           <Settings d={d} edition={edition} transport={request} license={lic} refreshLicense={refreshLicense} />
         ) : page === "Dashboard" ? (
-          <Board d={d.summary || {}} day={day} range={range} go={(m) => { P(m); S(""); }} />
+          <Board d={d.summary || {}} day={day} range={range} pages={pages} go={(m) => { P(m); S(""); }} />
         ) : page === "Reports" ? (
           <Reports d={d.summary || {}} range={range} />
         ) : (
