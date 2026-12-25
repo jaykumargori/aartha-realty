@@ -35,6 +35,9 @@ jobs:
       - run: node --test tests/license-login.test.cjs
         env:
           CHROME_PATH: /usr/bin/google-chrome
+      - run: node --test tests/phone-layout.test.cjs
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
       - run: bun run build
       - run: node cloud/check.mjs
   package:
